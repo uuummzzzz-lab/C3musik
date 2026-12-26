@@ -32,9 +32,11 @@ jobs:
             echo "::warning::Secret YT_KEY belum diisi, tab Viral tidak akan jalan"
           fi
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capgo/capacitor-media-session@7
           npx cap init c3musik com.c3xy.app --web-dir www
           npx cap add android
+          # izin supaya lagu boleh jalan di latar belakang (wajib di Android 14+)
+          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
 
       - name: Pasang ikon
         run: |
