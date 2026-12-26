@@ -139,6 +139,8 @@ body .petak.besar button{height:130px;text-align:left;display:flex;flex-directio
 .besar span{font-size:30px;margin-bottom:auto}.besar small{font-weight:400}
 #ytKotak{position:sticky;top:0;z-index:4;aspect-ratio:16/9;border:3px solid #111;background:#000;margin-bottom:8px}#ytKotak[hidden]{display:none}#ytKotak iframe{display:block}
 body .ytItem{width:100%;text-align:left;box-shadow:3px 3px 0 #111}.ytItem img{width:96px;height:54px;object-fit:cover}.ytItem .teks b{white-space:normal;max-height:2.6em}
+#ytKotak.apung{position:fixed;top:auto;right:8px;bottom:180px;width:200px;height:200px;aspect-ratio:auto;z-index:6;margin:0;box-shadow:4px 4px 0 #111}
+#ytPemutar{width:100%;height:100%}body #ytTutup{display:none}body #ytKotak.apung #ytTutup{display:block;position:absolute;right:-3px;top:-38px;padding:5px 11px}
 </style>
 </head>
 <body>
@@ -165,12 +167,13 @@ body .ytItem{width:100%;text-align:left;box-shadow:3px 3px 0 #111}.ytItem img{wi
   <div class="judul"><h2>Lagu yang lagi naik</h2><button onclick="putarSemua('#naikDaun')">Putar semua</button></div><div id="naikDaun">Memuat...</div>
 </section>
 
+<div id="ytKotak" hidden><button id="ytTutup" aria-label="Tutup video">✕</button><div id="ytPemutar"></div></div>
+
 <section class="page" id="viral">
   <h1>Viral</h1>
-  <div id="ytKotak" hidden><div id="ytPemutar"></div></div>
   <form id="ytForm" class="row"><input class="field" id="ytQ" placeholder="Cari lagu viral di YouTube" style="flex:1;width:auto"><button class="big">Cari</button></form>
   <h2 id="ytJudul">Musik populer di Indonesia</h2><div id="ytPesan" role="status"></div><div id="ytDaftar"></div>
-  <p style="font-size:12px;margin-top:14px">Video dari YouTube. Pemutaran berhenti kalau pindah halaman.</p>
+  <p style="font-size:12px;margin-top:14px">Video dari YouTube. Saat pindah halaman jadi jendela kecil, dan berhenti kalau keluar aplikasi.</p>
 </section>
 
 <section class="page" id="pencarian">
@@ -251,7 +254,7 @@ function go(p){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
   if(p==='pencarian')$('#tempatCari').append($('#cari'));
   if(p==='poster')$(kartuMode?'#tempatM':'#tempatP').append($('#cari'));
-  if(p==='viral')bukaViral();else if(yt&&yt.pauseVideo)yt.pauseVideo();
+  if(p==='viral')bukaViral();$('#ytKotak').classList.toggle('apung',p!=='viral');
   isiHalaman();scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
@@ -323,6 +326,7 @@ const sama=(a,b)=>a.judul===b.judul&&a.artis===b.artis;
 function daftarLagu(el,isi,kosong){$(el).replaceChildren(...(isi.length?isi.map(l=>baris({...l})):[document.createTextNode(kosong)]))}
 function catat(l){
   if(!l.url.startsWith('blob:')){riwayat=[data(l),...riwayat.filter(o=>!sama(o,l))].slice(0,50);tulis('riwayat',riwayat)}
+  if(MS)MS.setMetadata({title:l.judul,artist:l.artis,album:'c3musik',artwork:l.img&&l.img.startsWith('http')?[{src:l.img}]:[]});
   if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:l.judul,artist:l.artis,album:'c3musik',artwork:l.img?[{src:l.img,sizes:'512x512'}]:[]});
 }
 function suka(l=lagu){
@@ -417,7 +421,7 @@ function ytApi(){
   }));
 }
 async function ytPutar(i){
-  const l=ytAntre[i];if(!l)return;ytKe=i;audio.pause();$('#ytKotak').hidden=false;scrollTo(0,0);
+  const l=ytAntre[i];if(!l)return;ytKe=i;audio.pause();$('#ytKotak').hidden=false;if($('#viral').classList.contains('show'))scrollTo(0,0);
   try{
     await ytApi();
     if(yt){if(yt.loadVideoById)yt.loadVideoById(l.id);return}
@@ -445,6 +449,21 @@ $('#ytForm').onsubmit=async e=>{
   }catch(x){$('#ytPesan').textContent='Gagal mencari: '+x.message}
 };
 audio.addEventListener('play',()=>{if(yt&&yt.pauseVideo)yt.pauseVideo()});
+
+$('#ytTutup').onclick=()=>{if(yt&&yt.pauseVideo)yt.pauseVideo();$('#ytKotak').hidden=true};
+// aturan YouTube: video tidak boleh diputar di latar belakang
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&yt&&yt.pauseVideo)yt.pauseVideo()});
+
+// ===== APK: lagu tetap jalan di luar aplikasi, dengan kontrol di notifikasi =====
+const MS=window.Capacitor&&Capacitor.isNativePlatform()&&Capacitor.Plugins.MediaSession;
+if(MS){
+  const aksi={play:()=>audio.play(),pause:()=>audio.pause(),previoustrack:()=>lompat(-1),nexttrack:()=>lompat(1),seekto:d=>{if(d.seekTime!=null)audio.currentTime=d.seekTime}};
+  for(const [k,f] of Object.entries(aksi))MS.setActionHandler({action:k},d=>f(d||{}));
+  const posisi=()=>{if(audio.duration>0&&isFinite(audio.duration))MS.setPositionState({duration:audio.duration,position:audio.currentTime,playbackRate:1})};
+  audio.addEventListener('play',()=>{MS.setPlaybackState({playbackState:'playing'});posisi()});
+  audio.addEventListener('pause',()=>{MS.setPlaybackState({playbackState:'paused'});posisi()});
+  audio.addEventListener('loadedmetadata',posisi);audio.addEventListener('seeked',posisi);
+}
 
 function isiHalaman(){
   ikutKoleksi();
