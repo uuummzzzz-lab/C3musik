@@ -138,7 +138,7 @@ body #sorot button{flex:0 0 86%;scroll-snap-align:center;position:relative;aspec
 body .petak.besar button{height:130px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;font-size:18px}
 .besar span{font-size:30px;margin-bottom:auto}.besar small{font-weight:400}
 #ytKotak{position:sticky;top:0;z-index:4;aspect-ratio:16/9;border:3px solid #111;background:#000;margin-bottom:8px}#ytKotak[hidden]{display:none}#ytKotak iframe{display:block}
-body .ytItem{width:100%;text-align:left;box-shadow:3px 3px 0 #111}.ytItem img{width:96px;height:54px;object-fit:cover}.ytItem .teks b{white-space:normal;max-height:2.6em}
+#ytKoleksi .item{box-shadow:3px 3px 0 #111}body .ytItem{width:100%;text-align:left;box-shadow:3px 3px 0 #111}.ytItem img{width:96px;height:54px;object-fit:cover}.ytItem .teks b{white-space:normal;max-height:2.6em}
 #ytKotak.apung{position:fixed;top:auto;right:8px;bottom:180px;width:200px;height:200px;aspect-ratio:auto;z-index:6;margin:0;box-shadow:4px 4px 0 #111}
 #ytPemutar{width:100%;height:100%}body #ytTutup{display:none}body #ytKotak.apung #ytTutup{display:block;position:absolute;right:-3px;top:-38px;padding:5px 11px}
 </style>
@@ -187,6 +187,10 @@ body .ytItem{width:100%;text-align:left;box-shadow:3px 3px 0 #111}.ytItem img{wi
     <h1>Koleksi</h1>
     <div class="petak besar"><button id="bSuka"></button><button id="bRiwayat"></button></div>
     <div class="judul"><h2>Baru diputar</h2><button onclick="buka('riwayat')">Semua</button></div><div id="koleksiBaru"></div>
+    <h2>YouTube</h2>
+    <div class="petak"><button id="ytBSuka">♥ Disukai</button><button id="ytBRiwayat">↺ Riwayat</button></div>
+    <div id="ytKoleksi"></div>
+    <p style="font-size:12px;margin-top:8px">Data YouTube terhapus otomatis setelah 30 hari.</p>
   </div>
   <div id="kBuka" hidden>
     <div class="judul"><button onclick="buka(null)">← Kembali</button><button onclick="putarSemua('#isiKoleksi')">Putar semua</button></div>
@@ -404,15 +408,37 @@ async function ytAmbil(jalur){
   return d.items||[];
 }
 const polos=t=>new DOMParser().parseFromString(t,'text/html').documentElement.textContent;
-const keLagu=(v,id)=>({id,judul:polos(v.snippet.title),artis:polos(v.snippet.channelTitle),img:(v.snippet.thumbnails.medium||v.snippet.thumbnails.default).url});
+const keLagu=(v,id)=>({t:Date.now(),id,judul:polos(v.snippet.title),artis:polos(v.snippet.channelTitle),img:(v.snippet.thumbnails.medium||v.snippet.thumbnails.default).url});
+// Disukai dan Riwayat YouTube: disimpan terpisah, dihapus 30 hari setelah datanya diambil
+let ytLihat='ytsuka';
+function ytSimpanan(k){
+  const a=baca(k),b=a.filter(l=>Date.now()-l.t<30*864e5);
+  if(b.length!==a.length)tulis(k,b);return b;
+}
+function ytSuka(l){
+  const a=ytSimpanan('ytsuka'),ada=a.some(o=>o.id===l.id);
+  tulis('ytsuka',ada?a.filter(o=>o.id!==l.id):[l,...a]);
+  document.querySelectorAll('.ytItem').forEach(n=>{if(n.lagu.id===l.id)n.querySelector('.hati').textContent=ada?'♡':'♥'});
+  isiYt();
+}
+function ytBaris(l,daftar,i){
+  const b=document.createElement('div'),g=new Image(),t=document.createElement('span'),n=document.createElement('b'),a=document.createElement('small'),h=document.createElement('button');
+  b.className='item ytItem';b.tabIndex=0;b.setAttribute('role','button');b.lagu=l;g.src=l.img;g.alt='';t.className='teks';n.textContent=l.judul;a.textContent=l.artis;t.append(n,a);
+  h.className='kecil hati';h.setAttribute('aria-label','Sukai');h.textContent=ytSimpanan('ytsuka').some(o=>o.id===l.id)?'♥':'♡';
+  h.onclick=e=>{e.stopPropagation();ytSuka(l)};
+  b.append(g,t,h);
+  b.onclick=()=>{ytAntre=daftar.slice();if(!$('#viral').classList.contains('show'))go('viral');ytPutar(i)};
+  b.onkeydown=e=>{if(e.key==='Enter'&&e.target===b)b.click()};
+  return b;
+}
 function ytTampil(daftar){
-  ytAntre=daftar;
   $('#ytPesan').textContent=daftar.length?'':'Tidak ketemu.';
-  $('#ytDaftar').replaceChildren(...daftar.map((l,i)=>{
-    const b=document.createElement('button'),g=new Image(),t=document.createElement('span'),n=document.createElement('b'),a=document.createElement('small');
-    b.className='item ytItem';g.src=l.img;g.alt='';t.className='teks';n.textContent=l.judul;a.textContent=l.artis;t.append(n,a);b.append(g,t);
-    b.onclick=()=>ytPutar(i);return b;
-  }));
+  $('#ytDaftar').replaceChildren(...daftar.map((l,i)=>ytBaris(l,daftar,i)));
+}
+function isiYt(){
+  const daftar=ytSimpanan(ytLihat);
+  $('#ytBSuka').classList.toggle('on',ytLihat==='ytsuka');$('#ytBRiwayat').classList.toggle('on',ytLihat==='ytriwayat');
+  $('#ytKoleksi').replaceChildren(...(daftar.length?daftar.map((l,i)=>ytBaris(l,daftar,i)):[document.createTextNode('Masih kosong.')]));
 }
 function ytApi(){
   return ytSiap||(ytSiap=new Promise((ok,no)=>{
@@ -421,7 +447,8 @@ function ytApi(){
   }));
 }
 async function ytPutar(i){
-  const l=ytAntre[i];if(!l)return;ytKe=i;audio.pause();$('#ytKotak').hidden=false;if($('#viral').classList.contains('show'))scrollTo(0,0);
+  const l=ytAntre[i];if(!l)return;ytKe=i;
+  tulis('ytriwayat',[l,...ytSimpanan('ytriwayat').filter(o=>o.id!==l.id)].slice(0,50));isiYt();audio.pause();$('#ytKotak').hidden=false;if($('#viral').classList.contains('show'))scrollTo(0,0);
   try{
     await ytApi();
     if(yt){if(yt.loadVideoById)yt.loadVideoById(l.id);return}
@@ -450,6 +477,7 @@ $('#ytForm').onsubmit=async e=>{
 };
 audio.addEventListener('play',()=>{if(yt&&yt.pauseVideo)yt.pauseVideo()});
 
+$('#ytBSuka').onclick=()=>{ytLihat='ytsuka';isiYt()};$('#ytBRiwayat').onclick=()=>{ytLihat='ytriwayat';isiYt()};
 $('#ytTutup').onclick=()=>{if(yt&&yt.pauseVideo)yt.pauseVideo();$('#ytKotak').hidden=true};
 // aturan YouTube: video tidak boleh diputar di latar belakang
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&yt&&yt.pauseVideo)yt.pauseVideo()});
@@ -466,7 +494,7 @@ if(MS){
 }
 
 function isiHalaman(){
-  ikutKoleksi();
+  ikutKoleksi();isiYt();
   const terbuka=[...document.querySelectorAll('#baru,#koleksiBaru,#isiKoleksi')];
   daftarLagu('#baru',riwayat.slice(0,8),'Belum ada. Putar lagu dulu.');
   daftarLagu('#koleksiBaru',riwayat.slice(0,10),'Belum ada. Putar lagu dulu.');
