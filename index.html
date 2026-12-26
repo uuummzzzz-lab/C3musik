@@ -629,7 +629,7 @@ jsonp('https://api.jamendo.com/v3.0/tracks/?client_id=21647861&format=json&limit
   d=>isiNaik((d.results||[]).map(r=>({judul:r.name,artis:r.artist_name,url:r.audio,img:r.image,dur:+r.duration,sumber:r.shareurl,lisensi:r.license_ccurl}))),
   ()=>isiNaik([]));
 audius('trending?',d=>{if(d.length)isiNaik(d.slice(0,15))});
-const sesi=simpanan('c3xy-sesi');if(sesi&&Object.hasOwn(semuaAkun(),sesi))masukSebagai(sesi);
+const sesi=simpanan('c3xy-sesi');if(sesi&&Object.hasOwn(semuaAkun(),sesi)){masukSebagai(sesi);putarIntro()}
 isiHalaman();
 audio.ontimeupdate=()=>{
   const t=audio.currentTime,d=audio.duration||0;
