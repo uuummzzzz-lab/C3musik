@@ -117,7 +117,7 @@ h2{font-size:20px}#beranda>h2,#pencarian h2,#koleksi h2{font-family:'Bangers',cu
 #mini[hidden]{display:none}#mini img{width:44px;height:44px;border-radius:6px;background:#333}
 #miniJudul{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body #mini button{box-shadow:none;border:0;padding:6px;background:#fff;color:#111;font-size:18px}
-body nav{grid-template-columns:repeat(4,1fr);gap:3px;padding:5px}body nav button{font-size:11px}
+body nav{grid-template-columns:repeat(5,1fr);gap:3px;padding:5px}body nav button{font-size:11px}
 .layar{position:fixed;inset:0;z-index:20}.layar[hidden]{display:none!important}
 #masuk{background:#f4f4ef radial-gradient(#c4c4c0 2px,transparent 2.5px) 0 0/14px 14px;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:20px}
 #masuk h1{font-size:64px;text-align:center}#form{width:100%;max-width:390px;margin:10px auto}#form .field{margin-top:12px}#form .big{margin:14px 0 10px}#form p{font-size:13px}#pesan{color:#b00020;margin-top:8px}
@@ -137,6 +137,8 @@ body #sorot button{flex:0 0 86%;scroll-snap-align:center;position:relative;aspec
 #naikDaun .item{scroll-snap-align:start;align-self:start;min-width:0}
 body .petak.besar button{height:130px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;font-size:18px}
 .besar span{font-size:30px;margin-bottom:auto}.besar small{font-weight:400}
+#ytKotak{position:sticky;top:0;z-index:4;aspect-ratio:16/9;border:3px solid #111;background:#000;margin-bottom:8px}#ytKotak[hidden]{display:none}#ytKotak iframe{display:block}
+body .ytItem{width:100%;text-align:left;box-shadow:3px 3px 0 #111}.ytItem img{width:96px;height:54px;object-fit:cover}.ytItem .teks b{white-space:normal;max-height:2.6em}
 </style>
 </head>
 <body>
@@ -161,6 +163,14 @@ body .petak.besar button{height:130px;text-align:left;display:flex;flex-directio
   <h2>Baru diputar</h2><div id="baru"></div>
   <div id="sorot"></div>
   <div class="judul"><h2>Lagu yang lagi naik</h2><button onclick="putarSemua('#naikDaun')">Putar semua</button></div><div id="naikDaun">Memuat...</div>
+</section>
+
+<section class="page" id="viral">
+  <h1>Viral</h1>
+  <div id="ytKotak" hidden><div id="ytPemutar"></div></div>
+  <form id="ytForm" class="row"><input class="field" id="ytQ" placeholder="Cari lagu viral di YouTube" style="flex:1;width:auto"><button class="big">Cari</button></form>
+  <h2 id="ytJudul">Musik populer di Indonesia</h2><div id="ytPesan" role="status"></div><div id="ytDaftar"></div>
+  <p style="font-size:12px;margin-top:14px">Video dari YouTube. Pemutaran berhenti kalau pindah halaman.</p>
 </section>
 
 <section class="page" id="pencarian">
@@ -230,7 +240,7 @@ body .petak.besar button{height:130px;text-align:left;display:flex;flex-directio
 
 
 
-<nav><button data-p="beranda" class="on"><svg viewBox="0 0 32 32"><path d="M16 4L3 15h4v13h7v-8h4v8h7V15h4z"/></svg>Beranda</button><button data-p="pencarian"><svg viewBox="0 0 32 32"><path d="M14 4a10 10 0 106 18l7 7 3-3-7-7A10 10 0 0014 4zm0 4a6 6 0 110 12 6 6 0 010-12z"/></svg>Cari</button><button data-p="poster"><svg viewBox="0 0 32 32"><path d="M11 6l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM25 2l1.5 3.5L30 7l-3.5 1.5L25 12l-1.5-3.5L20 7l3.5-1.5zM25 20l1.5 3.5L30 25l-3.5 1.5L25 30l-1.5-3.5L20 25l3.5-1.5z"/></svg>Poster</button><button data-p="koleksi"><svg viewBox="0 0 32 32"><path d="M6 4h20v3H6zM4 10h24v18H4zm16 3v7a3 3 0 102 3v-7h3v-3z"/></svg>Koleksi</button></nav>
+<nav><button data-p="beranda" class="on"><svg viewBox="0 0 32 32"><path d="M16 4L3 15h4v13h7v-8h4v8h7V15h4z"/></svg>Beranda</button><button data-p="pencarian"><svg viewBox="0 0 32 32"><path d="M14 4a10 10 0 106 18l7 7 3-3-7-7A10 10 0 0014 4zm0 4a6 6 0 110 12 6 6 0 010-12z"/></svg>Cari</button><button data-p="viral"><svg viewBox="0 0 32 32"><path d="M17 2c2 7 9 9 9 17a10 10 0 01-20 0c0-4 2-7 4-9 0 3 1 5 3 6 1-5 1-9 4-14z"/></svg>Viral</button><button data-p="poster"><svg viewBox="0 0 32 32"><path d="M11 6l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM25 2l1.5 3.5L30 7l-3.5 1.5L25 12l-1.5-3.5L20 7l3.5-1.5zM25 20l1.5 3.5L30 25l-3.5 1.5L25 30l-1.5-3.5L20 25l3.5-1.5z"/></svg>Poster</button><button data-p="koleksi"><svg viewBox="0 0 32 32"><path d="M6 4h20v3H6zM4 10h24v18H4zm16 3v7a3 3 0 102 3v-7h3v-3z"/></svg>Koleksi</button></nav>
 
 <script>
 const $=s=>document.querySelector(s), audio=new Audio();
@@ -241,6 +251,7 @@ function go(p){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
   if(p==='pencarian')$('#tempatCari').append($('#cari'));
   if(p==='poster')$(kartuMode?'#tempatM':'#tempatP').append($('#cari'));
+  if(p==='viral')bukaViral();else if(yt&&yt.pauseVideo)yt.pauseVideo();
   isiHalaman();scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
@@ -379,6 +390,62 @@ function ikutKoleksi(){
   });
   if(ubah)gambar();
 }
+// ===== Viral: pemutar resmi YouTube =====
+// Saat membuat APK, build.yml mengisi key ini dari Secret GitHub bernama YT_KEY
+const YT_KEY='TEMPEL_API_KEY_DI_SINI';
+let yt=null,ytSiap=null,ytAntre=[],ytKe=0,ytDimuat=false;
+async function ytAmbil(jalur){
+  const d=await(await fetch('https://www.googleapis.com/youtube/v3/'+jalur+'&key='+YT_KEY)).json();
+  if(d.error)throw new Error(d.error.message.replace(/<[^>]*>/g,''));
+  return d.items||[];
+}
+const polos=t=>new DOMParser().parseFromString(t,'text/html').documentElement.textContent;
+const keLagu=(v,id)=>({id,judul:polos(v.snippet.title),artis:polos(v.snippet.channelTitle),img:(v.snippet.thumbnails.medium||v.snippet.thumbnails.default).url});
+function ytTampil(daftar){
+  ytAntre=daftar;
+  $('#ytPesan').textContent=daftar.length?'':'Tidak ketemu.';
+  $('#ytDaftar').replaceChildren(...daftar.map((l,i)=>{
+    const b=document.createElement('button'),g=new Image(),t=document.createElement('span'),n=document.createElement('b'),a=document.createElement('small');
+    b.className='item ytItem';g.src=l.img;g.alt='';t.className='teks';n.textContent=l.judul;a.textContent=l.artis;t.append(n,a);b.append(g,t);
+    b.onclick=()=>ytPutar(i);return b;
+  }));
+}
+function ytApi(){
+  return ytSiap||(ytSiap=new Promise((ok,no)=>{
+    window.onYouTubeIframeAPIReady=ok;const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';
+    t.onerror=()=>{ytSiap=null;no(new Error('pemutar YouTube tidak termuat'))};document.body.append(t);
+  }));
+}
+async function ytPutar(i){
+  const l=ytAntre[i];if(!l)return;ytKe=i;audio.pause();$('#ytKotak').hidden=false;scrollTo(0,0);
+  try{
+    await ytApi();
+    if(yt){if(yt.loadVideoById)yt.loadVideoById(l.id);return}
+    yt=new YT.Player('ytPemutar',{width:'100%',height:'100%',videoId:l.id,playerVars:{autoplay:1,playsinline:1,rel:0},
+      events:{onStateChange:e=>{if(e.data===0)ytPutar(ytKe+1);if(e.data===1)audio.pause()},
+        onError:()=>$('#ytPesan').textContent='Video ini tidak bisa diputar di sini. Pilih yang lain.'}});
+  }catch(e){$('#ytPesan').textContent='Gagal: '+e.message}
+}
+async function bukaViral(){
+  if(ytDimuat)return;
+  if(YT_KEY.startsWith('TEMPEL'))return $('#ytPesan').textContent='API key YouTube belum dipasang.';
+  ytDimuat=true;$('#ytPesan').textContent='Memuat...';
+  try{
+    const d=await ytAmbil('videos?part=snippet,status&chart=mostPopular&regionCode=ID&videoCategoryId=10&maxResults=50');
+    ytTampil(d.filter(v=>v.status.embeddable).map(v=>keLagu(v,v.id)));
+  }catch(e){ytDimuat=false;$('#ytPesan').textContent='Gagal memuat: '+e.message}
+}
+$('#ytForm').onsubmit=async e=>{
+  e.preventDefault();const q=$('#ytQ').value.trim();if(!q)return;
+  if(YT_KEY.startsWith('TEMPEL'))return $('#ytPesan').textContent='API key YouTube belum dipasang.';
+  $('#ytQ').blur();$('#ytPesan').textContent='Mencari...';
+  try{
+    const d=await ytAmbil('search?part=snippet&type=video&videoEmbeddable=true&regionCode=ID&maxResults=25&q='+encodeURIComponent(q));
+    $('#ytJudul').textContent='Hasil pencarian';ytTampil(d.map(v=>keLagu(v,v.id.videoId)));
+  }catch(x){$('#ytPesan').textContent='Gagal mencari: '+x.message}
+};
+audio.addEventListener('play',()=>{if(yt&&yt.pauseVideo)yt.pauseVideo()});
+
 function isiHalaman(){
   ikutKoleksi();
   const terbuka=[...document.querySelectorAll('#baru,#koleksiBaru,#isiKoleksi')];
@@ -390,7 +457,7 @@ function isiHalaman(){
   $('#bSuka').innerHTML='<span>♥</span>Disukai<small>'+disukai.length+' lagu</small>';
   $('#bRiwayat').innerHTML='<span>↺</span>Riwayat<small>'+riwayat.length+' lagu</small>';
   $('#terakhir').replaceChildren(...riwayatCari.map(q=>tombolCari(q)));
-  $('#mini').hidden=!lagu||$('#poster').classList.contains('show');
+  $('#mini').hidden=!lagu||$('#poster').classList.contains('show')||$('#viral').classList.contains('show');
   if(lagu){$('#miniImg').src=lagu.img||'';$('#miniJudul').textContent=lagu.judul+' — '+lagu.artis;$('#miniSuka').textContent=disukai.some(o=>sama(o,lagu))?'♥':'♡'}
 }
 function tombolCari(q){const b=document.createElement('button');b.textContent=q;b.onclick=()=>{$('#q').value=q;$('#q').dispatchEvent(new Event('input'));scrollTo(0,0)};return b}
