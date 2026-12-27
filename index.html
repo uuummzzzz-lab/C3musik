@@ -217,7 +217,7 @@ body .petak.besar button{height:130px;text-align:left;display:flex;flex-directio
       <button id="ulang" onclick="pakaiFoto(true)" style="width:100%" hidden>Ulangi hapus background</button>
       <div class="row" style="justify-content:space-between">Perbesar foto<span id="zv">1.0x</span></div><input type="range" id="zoom" min="100" max="250" value="100" oninput="$('#zv').textContent=(this.value/100).toFixed(1)+'x'">
       <label class="row">Watermark c3musik (kartu + bawah)<input type="checkbox" id="wm" checked></label></div>
-    <div class="tab" hidden><button onclick="manual.fill(false);isiHalaman()" style="width:100%">Ikuti lagu dari Koleksi</button><div id="tempatP"><div id="cari"><input class="field" id="q" placeholder="Ketik nama lagu" autocomplete="off"><div id="hasil"></div>
+    <div class="tab" hidden><p style="margin-bottom:8px">Geser kartu di poster dengan jari. Dua jari untuk memperbesar dan memutar.</p><button onclick="manual.fill(false);isiHalaman()" style="width:100%">Ikuti lagu dari Koleksi</button><button onclick="aturUlang()" style="width:100%;margin-top:10px">Atur ulang posisi</button><div id="tempatP"><div id="cari"><input class="field" id="q" placeholder="Ketik nama lagu" autocomplete="off"><div id="hasil"></div>
       <div class="row"><button onclick="$('#file').click()">Lagu penuh dari HP</button><button onclick="$('#lrc').click()">Muat lirik (.lrc)</button></div>
       <input type="file" id="file" accept="audio/*" hidden><input type="file" id="lrc" accept=".lrc,.txt" hidden></div></div><div id="daftar"></div></div>
     <div class="tab" hidden><div class="row">Gaya kartu</div><div class="row" id="gy"><button class="on">Liquid Glass</button><button>Kaca Bening</button><button>Gelap</button><button>Hitam Putih</button><button>Polaroid</button><button>Manga</button></div></div>
@@ -531,12 +531,18 @@ function tanda(X,Y,u,warna){
   [.35,.8,.5,1,.65,.9,.3].forEach((h,n)=>x.fillRect(X+n*u*.17,Y-u*.35-h*u/2,u*.09,h*u));
   x.font='bold '+u+'px Roboto,sans-serif';x.textAlign='left';x.fillText('c3musik',X+u*1.4,Y);
 }
+// tata letak kartu: geser dengan satu jari, perbesar dan putar dengan dua jari
+const letakAwal=()=>[0,1,2,3].map(i=>({x:200+(i%2)*320,y:390+(i>>1)*460,s:1,r:0}));
+let letak=letakAwal(),pilihan=-1;
+try{const a=JSON.parse(localStorage.getItem('c3musik-letak'));if(a&&a.length===4&&a.every(o=>[o.x,o.y,o.s,o.r].every(Number.isFinite)))letak=a}catch(e){}
+function simpanLetak(){try{localStorage.setItem('c3musik-letak',JSON.stringify(letak))}catch(e){}}
+function aturUlang(){letak=letakAwal();simpanLetak()}
 function lukisKartu(i,t){
   const l=kartu[i],gerak=$('#an').checked;
-  let X=200+(i%2)*320,Y=390+(i>>1)*460;
+  const L=letak[i];let X=L.x,Y=L.y;
   x.save();
   if(gerak&&$('#naik').checked)Y+=Math.sin(t*1.6+i*2)*14;
-  x.translate(X,Y);
+  x.translate(X,Y);x.rotate(L.r);x.scale(L.s,L.s);
   if(gerak&&$('#goyang').checked){x.rotate(Math.sin(t+i)*.05);x.transform(1-Math.abs(Math.sin(t*1.3+i))*.07,Math.sin(t*1.3+i)*.035,0,1,0,0)}
   x.fillStyle=['#ffffff38','#ffffff14','#0d0d0f','#000','#fff','#fff'][gayaKe];x.strokeStyle=gayaKe==5?'#111':'#ffffff88';x.lineWidth=gayaKe==5?7:2;
   x.beginPath();x.roundRect(-130,-185,260,370,gayaKe>=4?4:18);x.shadowColor=gayaKe==5?'#111':'#000a';x.shadowBlur=gayaKe==5?0:24;x.shadowOffsetX=gayaKe==5?16:0;x.shadowOffsetY=gayaKe==5?16:12;x.fill();x.shadowColor='transparent';x.stroke();
@@ -555,6 +561,8 @@ function lukisKartu(i,t){
   x.font='11px sans-serif';x.fillText(fmt(T),-118,153);x.textAlign='right';x.fillText('-'+fmt(Math.max(0,D-T)),118,153);x.textAlign='left';
   const tri=(X,d)=>{x.beginPath();x.moveTo(X,157);x.lineTo(X+10*d,165);x.lineTo(X,173);x.fill()};
   tri(-34,-1);tri(-44,-1);tri(34,1);tri(44,1);x.fillRect(-7,157,5,16);x.fillRect(3,157,5,16);
+  // garis putus-putus hanya saat kartu dipegang
+  if(i===pilihan){x.setLineDash([12,8]);x.lineWidth=4;x.strokeStyle=gayaKe==5?'#d7263d':'#fff';x.strokeRect(-138,-193,276,386);x.setLineDash([])}
   x.restore();
 }
 function kartuMusik(){
@@ -601,6 +609,35 @@ function lukis(ms){
   if($(kartuMode?'#wm2':'#wm').checked){x.font='bold 30px Roboto,sans-serif';tanda(360-(42+x.measureText('c3musik').width)/2,1210,30,gayaKe==5?'#111':'#fff')}
   requestAnimationFrame(lukis);
 }
+(function(){
+  const jari=new Map(),titik=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*720,y:(e.clientY-b.top)/b.height*1280}};
+  const kena=q=>{
+    const urut=[0,1,2,3].filter(i=>!depan[i]).concat([0,1,2,3].filter(i=>depan[i])).reverse();
+    const i=urut.find(i=>{const L=letak[i],dx=q.x-L.x,dy=q.y-L.y,c=Math.cos(-L.r),n=Math.sin(-L.r);return Math.abs(dx*c-dy*n)<=130*L.s&&Math.abs(dx*n+dy*c)<=185*L.s});
+    return i===undefined?-1:i;
+  };
+  // halaman tetap bisa digulir kalau yang disentuh bukan kartu
+  cv.addEventListener('touchstart',e=>{if(!kartuMode&&(pilihan>-1||kena(titik(e.touches[0]))>-1))e.preventDefault()},{passive:false});
+  cv.addEventListener('pointerdown',e=>{
+    if(kartuMode)return;const q=titik(e);
+    if(!jari.size)pilihan=kena(q);
+    if(pilihan<0)return;
+    jari.set(e.pointerId,q);try{cv.setPointerCapture(e.pointerId)}catch(x){}
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!jari.has(e.pointerId))return;
+    const lama=[...jari.values()].slice(0,2);jari.set(e.pointerId,titik(e));
+    const baru=[...jari.values()].slice(0,2),L=letak[pilihan],rata=a=>({x:a.reduce((n,o)=>n+o.x,0)/a.length,y:a.reduce((n,o)=>n+o.y,0)/a.length});
+    const a=rata(lama),b=rata(baru);
+    L.x=Math.max(0,Math.min(720,L.x+b.x-a.x));L.y=Math.max(0,Math.min(1280,L.y+b.y-a.y));
+    if(baru.length>1){
+      const jarak=p=>Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y),sudut=p=>Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x);
+      if(jarak(lama)>10){L.s=Math.max(.4,Math.min(2.5,L.s*jarak(baru)/jarak(lama)));L.r+=sudut(baru)-sudut(lama)}
+    }
+  });
+  const lepas=e=>{if(jari.delete(e.pointerId)&&!jari.size){pilihan=-1;simpanLetak()}};
+  cv.addEventListener('pointerup',lepas);cv.addEventListener('pointercancel',lepas);
+})();
 $('#tabs').querySelectorAll('button').forEach((b,n,all)=>b.onclick=()=>{all.forEach(o=>o.classList.toggle('on',o===b));document.querySelectorAll('.tab').forEach((d,i)=>d.hidden=i!==n)});
 document.querySelectorAll('#gy button').forEach((b,n,all)=>b.onclick=()=>{gayaKe=n;all.forEach(o=>o.classList.toggle('on',o===b))});
 let asli=null,tanpa=null,proses=null;
