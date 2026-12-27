@@ -32,9 +32,12 @@ jobs:
             echo "::warning::Secret YT_KEY belum diisi, tab Viral tidak akan jalan"
           fi
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capgo/capacitor-media-session@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capgo/capacitor-media-session@7 @capacitor-community/media@8.0.1 @capacitor-mlkit/subject-segmentation@7.5.0
           npx cap init c3musik com.c3xy.app --web-dir www
           npx cap add android
+          # pemotong background bawaan Android: butuh API 24 dan modul ML Kit
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
+          sed -i 's|</application>|    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />\n    </application>|' android/app/src/main/AndroidManifest.xml
           # izin supaya lagu boleh jalan di latar belakang (wajib di Android 14+)
           sed -i 's|</manifest>|    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
 
